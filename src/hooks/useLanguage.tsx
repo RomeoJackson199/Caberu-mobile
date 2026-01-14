@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Language = 'en' | 'fr' | 'nl';
 
@@ -881,25 +882,26 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const changeLanguage = (lang: 'en' | 'fr' | 'nl') => {
-  localStorage.setItem('preferred-language', lang);
-  // Force page reload to apply language changes
-  window.location.reload();
+export const changeLanguage = async (lang: 'en' | 'fr' | 'nl') => {
+  await AsyncStorage.setItem('preferred-language', lang);
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguage] = useState<Language>('en');
 
   useEffect(() => {
-    const savedLanguage = localStorage.getItem('preferred-language') as Language;
-    if (savedLanguage && ['en', 'fr', 'nl'].includes(savedLanguage)) {
-      setLanguage(savedLanguage);
-    }
+    const loadLanguage = async () => {
+      const savedLanguage = await AsyncStorage.getItem('preferred-language') as Language;
+      if (savedLanguage && ['en', 'fr', 'nl'].includes(savedLanguage)) {
+        setLanguage(savedLanguage);
+      }
+    };
+    loadLanguage();
   }, []);
 
-  const handleSetLanguage = (lang: Language) => {
+  const handleSetLanguage = async (lang: Language) => {
     setLanguage(lang);
-    localStorage.setItem('preferred-language', lang);
+    await AsyncStorage.setItem('preferred-language', lang);
   };
 
   const t = translations[language];
